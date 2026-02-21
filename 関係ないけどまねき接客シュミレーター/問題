@@ -1,0 +1,29 @@
+import streamlit as st
+import random
+if 'quiz' not in st.session_state:
+    questions = [
+        {
+            "text": "__時から__料金で__分なんとか円になりますのでご注意ください。", 
+            "ans": "18 夜 30"
+        },
+        {
+            "text": "では__をご利用で。",
+            "ans": "ZEROカラ"
+        }
+        {
+            "text": "__ですか？",
+            "ans": "大学生"
+        }
+        {
+            "text": "では__をご利用で。",
+            "ans": "まふ"
+        }
+        {
+            "text": "では__ですね。",
+            "ans": "通常料金"
+        }
+
+    ]
+#questions[0]とかやればインデックス:0の問題が選ばれる
+
+if 

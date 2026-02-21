@@ -1,0 +1,50 @@
+import streamlit as st
+import random
+
+group = st.session_state['person_data']
+has_16 = False
+zero_kara = False
+mafu = False
+
+#person_dataが全部決まったらこれが決まるだろう
+#if person['age'] == 16:
+#   has_16 = True
+
+if group:
+    u_student_count = 0
+    h_student_count = 0
+    j_h_student_count = 0
+    e_student_count = 0
+    kids_count = 0
+    adalts_count = 0
+    for person in group:
+        if person['age'] == 3 or 5 or 11:
+            e_student_count += 1
+        elif person['age'] == 14:
+            j_h_student_count += 1
+        elif person['age'] == 17 or 18:
+            h_student_count += 1
+        elif person['age'] == 16:
+            #高校生ですか？ 
+        elif person['age'] == 19 or 22:
+                 u_student_count += 1
+        elif person['age'] == 20:
+                 adalts_count += 1
+                            
+
+    if h_student_count >= 2:
+        #ZEROカラですね
+    elif u_student_count >= 2:
+         #二人以上大学生ですか？って聞く。内部的には大学生なので自動で「はい」って答えて、まふへ。
+         #問題番号をqにしておく
+         st.markdown(f"「{q['text']}」")
+         user_word = st.text_input("", key=f"input_{}")
+            #ではマフのご利用ですね。ッテいう。
+    elif u_student_count < 1:
+         #二人以上大学生ですか？って聞いて、NOで、NOまふへ。
+            #かしこまりました。では通常料金で。
+
+    
+            
+
+

@@ -1,0 +1,90 @@
+ヨット研究の途中での失敗まとめ
+
+「
+
+#振り直しが残り一回の時の最大の期待値を求める関数
+#振り直しが残り一回の出目を入れる変数。 出目が一回目の振り直しを経てここに入る
+def max_ev_and_how_keep_when_one_reroll_left(now_dices): #一回振り直したらnow_diceにいれるかんじで
+    dices_from_each_keep_and_the_probs_list = []
+    dices_from_each_keep_and_the_probs = {}
+    reroll_dices_prob_dict = make_full_rolls(set_keep_pattern()) #{(部分出目,出目)：振り直し確率}って形のやつ
+    keep_from_now_dices = [] #今の出目からなりうるキープ３２通りを入れる
+    for (keep, dices), reroll_dices_prob in reroll_dices_prob_dict.items(): #{(部分出目,出目)：振り直し確率}をばらす
+        #(部分出目,出目)をばらす
+        if tuple(sorted(now_dices)) == dices: #今の出目と同じ出目があったらその部分出目をとってけば３２個とれる
+            keep_from_now_dices.append(keep) #部分出目を32個とってく
+    for (keep, dices), reroll_dices_prob in reroll_dices_prob_dict.items(): #今度は、部分出目（キープ）と、そっから出得る出目をタプルにしたい。
+        for i in range(len(keep_from_now_dices)):
+            if keep_from_now_dices[i] == keep:
+                dices_from_each_keep_and_the_probs[(keep, dices)] = reroll_dices_prob
+                dices_from_each_keep_and_the_probs_list.append(dices_from_each_keep_and_the_probs)
+    return dices_from_each_keep_and_the_probs_list
+
+
+print(max_ev_and_how_keep_when_one_reroll_left(now_dices=[1,2,3,4,5]))
+
+あってる？計算終わらんのだが
+
+」
+
+解答
+
+「
+計算が終わらない最大の原因は、**「2重のループ（入れ子）」**による計算量の爆発です。
+
+今のコードだと、reroll_dices_prob_dict（数千件）のループの中で、さらに keep_from_now_dices（32個）のループを回しています。これだと毎回数万回のチェックが走り、さらにその中で辞書のコピーやリストへの追加が行われるため、非常に重くなります。
+
+また、dices_from_each_keep_and_the_probs_list に辞書そのものを append していますが、これだと「同じ辞書の中身がどんどん増えながらリストに溜まる」ことになり、メモリも消費します。
+
+修正のポイント：辞書の特性を活かす
+わざわざ for i in range... で探さなくても、if keep in keep_from_now_dices: と書くだけで判定できます。
+
+さらに効率化するなら、こう書き換えるのがベストです：
+
+Python
+def max_ev_and_how_keep_when_one_reroll_left(now_dices):
+    reroll_dices_prob_dict = make_full_rolls(set_keep_pattern())
+    
+    # 1. 今の出目から作れるキープパターンを「セット」にする（検索が高速になる）
+    # ※32個のパターンを高速に判定するために set に変換
+    target_keeps = set()
+    now_dices_tuple = tuple(sorted(now_dices))
+    
+    # make_32_keep_patterns 関数があるならそれを使うのが一番早いです
+    # なければ、今のロジックを整理：
+    for (keep, dices), prob in reroll_dices_prob_dict.items():
+        if now_dices_tuple == dices:
+            target_keeps.add(keep)
+
+    # 2. 必要なデータだけを抽出する
+    # 辞書1個にまとめるのが計算上もっとも効率的です
+    relevant_probs = {}
+    for (keep, dices), prob in reroll_dices_prob_dict.items():
+        if keep in target_keeps:
+            relevant_probs[(keep, dices)] = prob
+            
+    return relevant_probs # リストではなく1つの辞書として返す
+なぜこれで早くなるのか？
+set を使用: if x in target_keeps: という処理は、target_keeps がリストだと端から順に探しますが、set（集合）だと一瞬で見つかります。
+
+ループの分離: ループを入れ子にするのではなく、1つ目のループで「必要なキープ」を特定し、2つ目のループで「そのキープに関連する確率」を取り出す形にしています。
+
+期待値計算へのショートカット
+最終的にやりたいことは**「どのキープが一番期待値が高いか」**ですよね？
+それなら、リストに溜め込むよりも、その場でスコアを掛けて合計していくのが一番スマートです。
+
+Python
+# イメージ：期待値計算のループ
+max_ev = -1
+best_keep = None
+
+for keep in target_keeps:
+    current_keep_ev = 0
+    # このキープから発生する全出目を集計
+    for (k, dice), prob in relevant_probs.items():
+        if k == keep:
+            # ここでスコアを掛けて足す
+            # current_keep_ev += prob * max_score_for_this_dice
+            pass
+この修正版で動かしてみてもらえますか？ おそらく一瞬で終わるはずです！
+」
